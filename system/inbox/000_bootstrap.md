@@ -1,0 +1,33 @@
+# 需求單：[SYS-000] 自舉 Agent OS 基礎框架與全域範本初始化
+
+**Type:** Infra
+
+## 1. 需求描述 (Description)
+這是一個全域系統自舉需求。由於系統升級至 Agent OS v3.6 規範，狀態機為四階段流轉（分析、調度、執行、診斷）並引入獨立角色設定檔機制，同時加入失敗診斷、blocked 狀態、中介計畫書與三道交接關卡。本需求旨在引導 Agent 進入 `analyzing_inbox` 狀態，補齊全域系統層、角色設定層、專案隔離層的標準目錄結構，並初始化系統核心 DNA（範本檔與角色檔）。
+
+## 2. 驗收條件 (Acceptance Criteria)
+
+### (1) 補齊 System 全域系統層 (`system/`)
+- [ ] 建立全域任務流五大目錄：`system/tasks/todo/`, `system/tasks/doing/`, `system/tasks/done/`, `system/tasks/blocked/`, `system/tasks/failed/`
+- [ ] 建立全域歸檔目錄：`system/requirements/`（需求單）與 `system/plans/`（計畫書）
+- [ ] 生成空白的 `system/changelog.md`
+- [x] 建立全域範本目錄：`system/templates/`
+- [x] 建立角色設定目錄：`system/roles/`
+- [x] 生成 `system/roles/analyzing_inbox.md`（系統分析師）
+- [x] 生成 `system/roles/dispatching_tasks.md`（任務調度員）
+- [x] 生成 `system/roles/doing_task.md`（任務執行者）
+- [x] 生成 `system/roles/diagnosing_failure.md`（失敗診斷員）
+
+### (2) 建立專案隔離標準結構範本 (`projects/_template/`)
+在 `projects/` 下建立一個 `_template/` 資料夾，作為未來所有新專案複製的基石，內含：
+- [ ] 專屬入口：`projects/_template/agent/inbox/`
+- [ ] 專屬歸檔：`projects/_template/agent/requirements/`, `projects/_template/agent/plans/`
+- [ ] 專屬任務流五大目錄：`projects/_template/agent/tasks/todo/`, `projects/_template/agent/tasks/doing/`, `projects/_template/agent/tasks/done/`, `projects/_template/agent/tasks/blocked/`, `projects/_template/agent/tasks/failed/`
+- [ ] 專案核心記憶體：生成空白的 `projects/_template/agent/project_memory.md`
+- [ ] 變更日誌：生成空白的 `projects/_template/agent/changelog.md`
+
+### (3) 流水線收尾與歸檔
+- [ ] 任務執行完畢並通過驗證後，將本原始需求 `system/inbox/000_bootstrap.md` 搬移至 `system/requirements/`、產出的計畫書搬移至 `system/plans/` 歸檔。
+
+## 3. 參考資訊 (Context / References)
+- 請嚴格參照《Agent OS 核心運作規範 v3.6》中所定義的「主路由流程」、「狀態機流轉」、「角色設定檔」與「附錄：標準範本」格式進行實作。
