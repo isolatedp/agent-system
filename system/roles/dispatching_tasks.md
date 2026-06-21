@@ -18,9 +18,11 @@
 ## SOP 執行步驟
 
 **前置：路徑初始化**
-依 `current_project` 決定 `<PROJECT_ROOT>` 與 `<AGENT_ROOT>`：
-- `"system"` → `<PROJECT_ROOT>` = `system/`；`<AGENT_ROOT>` = `system/`
-- 專案名稱 → `<PROJECT_ROOT>` = `projects/<current_project>/`；`<AGENT_ROOT>` = `<PROJECT_ROOT>agent/`
+依 `current_project` 與 `project_memory.md` 決定 `<AGENT_ROOT>` 與 `<CODE_ROOT>`：
+- `"system"` → `<AGENT_ROOT>` = `system/`；`<CODE_ROOT>` = `system/`
+- 專案名稱 → `<AGENT_ROOT>` = `projects/<current_project>/agent/`
+           → `<CODE_ROOT>` = `project_memory.md` 中 `Project Root` 欄位值
+                            （`Project Type: internal` 或欄位不存在時，預設 `<CODE_ROOT>` = `projects/<current_project>/`）
 
 1. **交叉驗證（入口）— 讀取與校驗計畫：** 讀取 `current_focus` 指向的計畫書。
    - **格式校驗：** 確認每行均含必要欄位（任務 ID、類型、依賴任務、建議負責角色）。若有欄位缺漏，退回補全，先寫入狀態再輸出 JSON 區塊後**立即停止**。
@@ -41,7 +43,7 @@
 
 2. **初始化目錄：** 確認 `<AGENT_ROOT>tasks/` 下有 `todo/`、`doing/`、`done/`、`blocked/`、`failed/` 五個子目錄，缺者立即建立。
 
-3. **生成任務單：** 依計畫書清單在 `<AGENT_ROOT>tasks/todo/` 生成任務單，套用 `task_template.md` 格式。精準填寫 Assignee，包含具體 `[ ]` 步驟與 `## Verification`（標明驗證級別）。**`## 0. 初始紀錄` 保留空白（填「未開工」），由 doing_task 開工時填寫。**
+3. **生成任務單：** 依計畫書清單在 `<AGENT_ROOT>tasks/todo/` 生成任務單，套用 `task_template.md` 格式。精準填寫 Assignee 與 Preferred-Executor（依計畫書對應欄位），包含具體 `[ ]` 步驟與 `## 2. 驗證標準`（標明驗證級別與 AC 條目）。**`## 0. 初始紀錄` 保留空白（填「未開工」），由 doing_task 開工時填寫。**
    **冪等規則（退單再入適用）：** `todo/` 中已存在的任務單不得重複生成，僅補齊缺漏區塊。
 
 4. **歸檔：** 將 `<AGENT_ROOT>inbox/`（system: `system/inbox/`）中**仍存在**的檔案依類型分別移至：
@@ -69,7 +71,7 @@
 > 輸出交接 JSON 前，逐項標 `[x]` 並附一句實際證據。
 
 - [ ] `todo/` 中任務單數量 = 計畫書任務拆解清單的任務數
-- [ ] 每張任務單含 `## 0. 初始紀錄`（空白）、`[ ]` 執行步驟、`## Verification`（含 Level）
+- [ ] 每張任務單含 `## 0. 初始紀錄`（空白）、`[ ]` 執行步驟、`## 2. 驗證標準`（含 Level 與 AC 條目）
 - [ ] 需求單與計畫書已分別歸檔至 `requirements/` 與 `plans/`，inbox/ 中已無該需求相關檔案
 - [ ] `current_focus` 指向 `todo/` 中任務 ID 最小的任務單
 - [ ] 新狀態已實際寫入 `agent_state.json`

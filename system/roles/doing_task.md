@@ -12,7 +12,7 @@
 執行過程中，以下三條原則優先於任何步驟細節，遇到規範未覆蓋的情境時以此推導：
 
 1. **位置真相：** `current_focus` 必須反映任務文件的**實際物理位置**。任何移動操作後立即更新 `agent_state.json`，確保中斷後可從正確位置恢復。
-2. **ESCALATE 隔離：** `## Result` 含有 `[ESCALATE]` 的任務屬於人工介入態，不參與任何自動化流程（含自動解除 blocked、繼續執行）。
+2. **ESCALATE 隔離：** `## 3. 執行結果` 含有 `[ESCALATE]` 的任務屬於人工介入態，不參與任何自動化流程（含自動解除 blocked、繼續執行）。
 3. **需求完成判定：** 同 `Source` 的所有任務均已進入終態（`done/` 或含 `[ESCALATE]` 的 `failed/`）時，該需求才視為完成。
 
 ---
@@ -20,11 +20,14 @@
 ## SOP 執行步驟
 
 **前置：路徑初始化**
-依 `current_project` 決定 `<PROJECT_ROOT>` 與 `<AGENT_ROOT>`：
-- `"system"` → `<PROJECT_ROOT>` = `system/`；`<AGENT_ROOT>` = `system/`
-- 專案名稱 → `<PROJECT_ROOT>` = `projects/<current_project>/`；`<AGENT_ROOT>` = `<PROJECT_ROOT>agent/`
+依 `current_project` 與 `project_memory.md` 決定 `<AGENT_ROOT>` 與 `<CODE_ROOT>`：
+- `"system"` → `<AGENT_ROOT>` = `system/`；`<CODE_ROOT>` = `system/`
+- 專案名稱 → `<AGENT_ROOT>` = `projects/<current_project>/agent/`
+           → `<CODE_ROOT>` = `project_memory.md` 中 `Project Root` 欄位值
+                            （`Project Type: internal` 或欄位不存在時，預設 `<CODE_ROOT>` = `projects/<current_project>/`）
+- **操作基準：** 程式碼與設定檔的建立、修改均以 `<CODE_ROOT>` 為根目錄；任務單、計畫書等 agent 管理檔案均以 `<AGENT_ROOT>` 為根目錄。
 
-0. **交叉驗證（入口）：** 確認任務單格式完整：含 `## 0. 初始紀錄` 區塊、至少一個 `[ ]` 執行步驟、`## Verification` 且標明 Level。若有缺漏，**不得執行**，退回調度員補單：先寫入狀態再輸出 JSON 區塊，**隨後立即停止**。
+0. **交叉驗證（入口）：** 確認任務單格式完整：含 `## 0. 初始紀錄` 區塊、至少一個 `[ ]` 執行步驟、`## 2. 驗證標準` 且標明 Level。若有缺漏，**不得執行**，退回調度員補單：先寫入狀態再輸出 JSON 區塊，**隨後立即停止**。
 
 ```json
 {
@@ -51,7 +54,7 @@
 }
 ```
 
-2. **切換執行態：** 將任務單移至 `doing/`（若已在其中則跳過），更新 `current_focus` 至 `doing/` 路徑。
+2. **切換執行態：** 若任務單已位於 `done/`（由 `verifying_output` PASS 路由回此角色），略過步驟 2.5～5，直接跳至步驟 6。否則，將任務單移至 `doing/`（若已在其中則跳過），更新 `current_focus` 至 `doing/` 路徑。
 
 2.5 **填寫初始紀錄：** 在任務單 `## 0. 初始紀錄` 填入 Started At（ISO 8601）與現況核對結果，立即存檔。**本區塊未填寫前，禁止執行任何 `[ ]` 步驟。**
 
@@ -59,13 +62,39 @@
 
 4. **現況核對與執行：** 執行每個 `[ ]` 前先確認實體狀態（目錄存在、服務已啟動等）。已達成者直接打 `[x]`，不重複執行。執行時遵守 `project_memory.md` 的命名與架構規範（`current_project` 為 `"system"` 時略過）。每完成一步立即存檔。
 
-5. **強制驗證閉環：** 依 `## Verification` 級別執行測試，**將實際指令輸出（或其關鍵段落）貼入「驗證紀錄」**。僅寫「已通過」視為未驗證，不得搬移至 done/。
+   **外部代理委派（選用）：** 若任務單 `Preferred-Executor` 欄位符合 `agent_config.json` 中已啟用（`enabled: true`）且含 `executor` 角色的代理，對每個 `[ ]` 步驟以下列格式委派，並遵守 `agent_config.json` 中 `timeout.executor` 秒的超時限制（預設 120s）：
 
-   **成功：** 填寫 `## Result`（Status: Success），依依賴關係決定搬移時機：
-   - **有依賴關係（順序執行）：** 立即移至 `<AGENT_ROOT>tasks/done/`，再繼續下一張
-   - **無依賴關係（可並行）：** 待同批所有任務驗證通過後一併移至 `done/`
+   **委派前置：上下文注入。** 先從 `project_memory.md` 擷取以下區塊（`current_project` 為 `"system"` 時略過），作為 prompt 前綴注入：
+   - `核心身分 / 技術棧` 區塊（讓外部代理了解語言與框架）
+   - `強制規範` 區塊（讓外部代理遵守命名與架構規則）
+   - `<CODE_ROOT>` 下與本步驟相關的既有檔案清單（`ls` 結果或路徑列表，讓外部代理知道現有結構）
 
-   更新 `current_focus`，**繼續執行步驟 6、7**。
+   ```
+   <command> "【專案上下文】\n<project_memory 核心身分區塊>\n<project_memory 強制規範區塊>\n\n【現有檔案結構（相關部分）】\n<CODE_ROOT 相關路徑列表>\n\n【任務步驟】\n執行以下步驟，僅輸出實際產出內容（程式碼、設定檔內容等），不需解釋：\n<步驟描述>\n<CODE_ROOT> 為程式碼根目錄"
+   ```
+
+   捕獲輸出後套用至 `<CODE_ROOT>` 對應路徑，再打 `[x]`。`Preferred-Executor` 為 `none` 或代理未啟用時，自行執行（預設行為）。
+
+   > ⚠️ **委派適用限制：** 外部代理委派僅適用於**孤立、自包含的步驟**（單一函式、單一設定檔、單一腳本）。跨多檔案、需讀取既有複雜業務邏輯、或依賴專案內部介面的步驟，`Preferred-Executor` 應設為 `none`，由主代理自行執行。
+
+5. **強制驗證閉環：** 依 `## 2. 驗證標準` 級別執行測試，**將實際指令輸出（或其關鍵段落）貼入「驗證紀錄」**。僅寫「已通過」視為未驗證，不得搬移至 done/。
+
+   **成功（無論有無依賴關係，每張任務均須獨立交接 `verifying_output`）：** 依照 `## 2. 驗證標準` 的 AC 條目，逐條填寫 `## 2.5 輸出摘要`（每條 AC 對應實際產出與驗證數據摘錄），填寫完成後先寫入狀態再輸出 JSON 區塊，**隨後立即停止**。
+
+```json
+{
+  "status": "verifying_output",
+  "current_project": "<當前 current_project>",
+  "current_focus": "<AGENT_ROOT>tasks/doing/<任務檔名>",
+  "last_updated": "<ISO 8601 當前時間>",
+  "evidence": {
+    "task_file": "<任務檔名>",
+    "verification_level": "<Static/Build 或 Runtime/E2E>",
+    "output_summary_filled": "是",
+    "ac_count": "<AC 總條數>"
+  }
+}
+```
 
    **失敗：** 依下列單一路徑處理：
 
@@ -127,7 +156,7 @@
   "last_updated": "<ISO 8601 當前時間>",
   "evidence": {
     "task_final_path": "<任務單最終物理位置，如 done/TASK-003.md>",
-    "verification_excerpt": "<驗證紀錄中實際輸出的首行>",
+    "verdict_excerpt": "<## 驗證裁決 (Verdict) 的首行，如 PASS / [VERIFIER_FAIL]>",
     "changelog_appended": "否（需求未完成）"
   }
 }
@@ -140,7 +169,7 @@
   "last_updated": "<ISO 8601 當前時間>",
   "evidence": {
     "task_final_path": "<任務單最終物理位置，如 done/TASK-003.md>",
-    "verification_excerpt": "<驗證紀錄中實際輸出的首行>",
+    "verdict_excerpt": "<## 驗證裁決 (Verdict) 的首行，如 PASS / [VERIFIER_FAIL]>",
     "changelog_appended": "是"
   }
 }
@@ -153,7 +182,7 @@
 
 - [ ] `## 0. 初始紀錄` 已填寫（Started At + 現況核對結果）
 - [ ] 所有 `[x]` 為逐步即時打勾存檔，非批次補打
-- [ ] 「驗證紀錄」含實際指令輸出，非僅「已通過」
-- [ ] 任務單物理位置與 Result Status 一致（Success → done/ 或待並行批次；Failed → failed/）
+- [ ] 「驗證紀錄」含實際指令輸出，非僅「已通過」；`## 2.5 輸出摘要` 已逐條對應 AC 填寫
+- [ ] 任務單物理位置與狀態一致（等待驗證 → doing/；Failed → failed/；done/ 僅由 verifying_output 移入）
 - [ ] 需求完成時：已逐條核對 `requirements/` 原始需求驗收條件，changelog.md 已追加摘要
 - [ ] 新狀態已實際寫入 `agent_state.json`

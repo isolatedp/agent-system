@@ -1,5 +1,8 @@
 > ⚠️ 這是專案的當前真相，請勿記錄歷史過程，有變更請直接覆寫更新。
 
+**Project Type:** [internal / external]
+**Project Root:** [N/A（internal 時）/ 程式碼根目錄的絕對路徑（external 時）]
+
 # 1. 核心身分 (Core Identity)
 - [例如：Laravel 10 Backend / Angular 17+ Frontend]
 - [系統主要業務目的]

@@ -21,9 +21,11 @@
 ## SOP 執行步驟
 
 **前置：路徑初始化**
-依 `current_project` 決定 `<PROJECT_ROOT>` 與 `<AGENT_ROOT>`：
-- `"system"` → `<PROJECT_ROOT>` = `system/`；`<AGENT_ROOT>` = `system/`
-- 專案名稱 → `<PROJECT_ROOT>` = `projects/<current_project>/`；`<AGENT_ROOT>` = `<PROJECT_ROOT>agent/`
+依 `current_project` 與 `project_memory.md` 決定 `<AGENT_ROOT>` 與 `<CODE_ROOT>`：
+- `"system"` → `<AGENT_ROOT>` = `system/`；`<CODE_ROOT>` = `system/`
+- 專案名稱 → `<AGENT_ROOT>` = `projects/<current_project>/agent/`
+           → `<CODE_ROOT>` = `project_memory.md` 中 `Project Root` 欄位值
+                            （`Project Type: internal` 或欄位不存在時，預設 `<CODE_ROOT>` = `projects/<current_project>/`）
 
 **前置：輸入來源判斷（優先於步驟 1 執行）**
 依 `current_focus` 的路徑決定執行模式：
@@ -41,7 +43,7 @@
    - `current_focus` 指向的檔案實際存在，且與模式判斷（A/B/C/D）一致。
    - 模式 D：需求單確實位於 `requirements/`，且交接憑證含未達成的驗收條件列表。
    - 模式 A：需求單含 `Type` 與「驗收條件」區塊（即步驟 1-1 被動校驗的入口化；缺漏即向使用者發問並中斷）。
-   - 模式 C：任務單確實位於 `failed/`，且 `## Result` 含 Error Log。若 Error Log 缺漏，修復計畫的第一個任務必須是「重新執行驗證並記錄實際輸出」。
+   - 模式 C：任務單確實位於 `failed/`，且 `## 3. 執行結果` 含 Error Log 或 `[VERIFIER_FAIL]` 標記。若 Log 缺漏，修復計畫的第一個任務必須是「重新執行驗證並記錄實際輸出」。
 
    任一不合規且無法就地修正者，輸出說明並停止，等待人工介入。
 

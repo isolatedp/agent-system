@@ -3,7 +3,7 @@
 **Type:** Infra
 
 ## 1. 需求描述 (Description)
-這是一個全域系統自舉需求。由於系統升級至 Agent OS v3.6 規範，狀態機為四階段流轉（分析、調度、執行、診斷）並引入獨立角色設定檔機制，同時加入失敗診斷、blocked 狀態、中介計畫書與三道交接關卡。本需求旨在引導 Agent 進入 `analyzing_inbox` 狀態，補齊全域系統層、角色設定層、專案隔離層的標準目錄結構，並初始化系統核心 DNA（範本檔與角色檔）。
+這是一個全域系統自舉需求。由於系統升級至 Agent OS v4.0 規範，狀態機為五階段流轉（分析、調度、執行、驗證、診斷）並引入獨立角色設定檔機制、外部代理開關（agent_config.json）與對抗驗證者（verifying_output），同時加入失敗診斷、blocked 狀態、中介計畫書與三道交接關卡。本需求旨在引導 Agent 進入 `analyzing_inbox` 狀態，補齊全域系統層、角色設定層、專案隔離層的標準目錄結構，並初始化系統核心 DNA（範本檔與角色檔）。
 
 ## 2. 驗收條件 (Acceptance Criteria)
 
@@ -16,7 +16,9 @@
 - [x] 生成 `system/roles/analyzing_inbox.md`（系統分析師）
 - [x] 生成 `system/roles/dispatching_tasks.md`（任務調度員）
 - [x] 生成 `system/roles/doing_task.md`（任務執行者）
+- [x] 生成 `system/roles/verifying_output.md`（輸出驗證者）
 - [x] 生成 `system/roles/diagnosing_failure.md`（失敗診斷員）
+- [x] 生成 `system/agent_config.json`（外部代理開關設定）
 
 ### (2) 建立專案隔離標準結構範本 (`projects/_template/`)
 在 `projects/` 下建立一個 `_template/` 資料夾，作為未來所有新專案複製的基石，內含：
@@ -30,4 +32,4 @@
 - [ ] 任務執行完畢並通過驗證後，將本原始需求 `system/inbox/000_bootstrap.md` 搬移至 `system/requirements/`、產出的計畫書搬移至 `system/plans/` 歸檔。
 
 ## 3. 參考資訊 (Context / References)
-- 請嚴格參照《Agent OS 核心運作規範 v3.6》中所定義的「主路由流程」、「狀態機流轉」、「角色設定檔」與「附錄：標準範本」格式進行實作。
+- 請嚴格參照《Agent OS 核心運作規範 v4.0》中所定義的「主路由流程」、「狀態機流轉」、「角色設定檔」與「附錄：標準範本」格式進行實作。

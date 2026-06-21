@@ -4,6 +4,7 @@
 **Type:** [Code / Doc / Infra]
 **Assignee:** [Backend / Frontend / DevOps 等]
 **Dependencies:** [無 / TASK-XXX]
+**Preferred-Executor:** [none / <agent-name>（需符合 agent_config.json 中已啟用的 executor 代理；建議只用於孤立、自包含的步驟（單一函式/設定檔/腳本），跨檔案或需讀取現有複雜業務邏輯的步驟請填 none）]
 **Retry Count:** 0
 
 ## 0. 初始紀錄 (Initial Record)
@@ -30,6 +31,18 @@
 > ⚠️ 必須貼上實際指令輸出或其關鍵段落。僅寫「已通過」視為未驗證。
 
 [實際輸出 / 未驗證]
+
+## 2.5 輸出摘要 (Output Summary)
+> ⚠️ 由 `doing_task` 於執行驗證通過後填寫，作為 `verifying_output` 的唯一判斷依據。勿包含執行過程敘述，只填實際產出與數據。
+
+| AC 條目 | 實際產出 / 驗證數據 | 對應驗證指令輸出摘錄 |
+|---------|-------------------|-------------------|
+| [AC 1]  | [具體結果，如：回傳 200、檔案存在於路徑 X] | [指令輸出關鍵行] |
+
+## 驗證裁決 (Verdict)
+> ⚠️ 由 `verifying_output` 填寫，禁止其他角色修改。
+
+[未驗證 / PASS + 各 AC 通過依據 / FAIL: 見 Result]
 
 ## 3. 執行結果 (Result)
 > ⚠️ 驗證失敗時禁止生成新任務，填妥後移至 `tasks/failed/`。

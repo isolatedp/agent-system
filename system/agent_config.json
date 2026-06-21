@@ -1,0 +1,16 @@
+{
+  "external_agents": {
+    "_template": {
+      "_note": "複製此結構新增代理，移除 _template 與 _note 欄位後啟用",
+      "enabled": false,
+      "command": "codex",
+      "roles": ["executor", "verifier"],
+      "description": "OpenAI Codex CLI",
+      "timeout": {
+        "verifier": 30,
+        "executor": 120,
+        "_note": "單位：秒。verifier 輸入短、輸出短，30s 足夠；executor 需生成程式碼，120s 應對複雜單步。"
+      }
+    }
+  }
+}
