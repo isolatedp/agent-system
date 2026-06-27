@@ -2,6 +2,31 @@
 
 ---
 
+## [v4.1] — 2026-06-27
+
+### 新增功能
+1. **`agent_boot.md` 啟動腦拆分**：將主路由邏輯與 4 條核心鐵律（單點指揮、專案隔離、即時存檔、諮詢預設）抽離為 71 行的會話入口檔；`agent_manager.md` 改為詳細流程手冊（按需載入），解決長上下文下規範稀釋問題
+2. **Linked Projects 跨服務感知**：`project_memory.md` 新增 `Linked Projects` 欄位；Agent 載入主專案後自動讀取關聯服務 memory 作為唯讀上下文；嚴禁對關聯專案執行任何寫入，跨服務需求必須拆分為獨立需求單
+3. **外部專案遞迴掃描引入**：「引入專案」指令改為遞迴搜尋 manifest 檔（`package.json`、`go.mod`、`*.csproj` 等，排除 `node_modules/`）、容器設定（`Dockerfile`、`docker-compose*.yml`）、環境設定（`.env.example`）與各層 `README.md`，依目錄分組自動辨識服務邊界；草擬 `project_memory.md` 並等待使用者確認（含 Linked Projects 詢問）後才寫入
+4. **強制記憶核查**：`doing_task` 需求完成收尾時必須重新讀取 `project_memory.md` 逐區塊核查（`current_project` 非 `"system"` 時），有差異即覆寫；核查結論（「無變動」或「已更新 X 區塊」）一併寫入 changelog
+5. **CLI 整合說明**：新增 Claude Code（`CLAUDE.md @agent_boot.md`）、Gemini CLI（`GEMINI.md`）、Codex CLI（`--instructions`）整合方式與會話邊界原則
+
+### 修正
+- `dispatching_tasks.md` Step 2：新增建立 `requirements/` 與 `plans/` 目錄（原只建 `tasks/` 子目錄），修正 fresh clone 自舉時 Step 4 歸檔失敗的問題
+- `diagnosing_failure.md`：移除多餘的 `<CODE_ROOT>` 路徑初始化（此角色不涉及程式碼操作）
+- `doing_task.md` Step 6：強制記憶核查移至 changelog 寫入前，確保一次性寫入（原為先寫 changelog 再回頭補標記）
+- `000_bootstrap.md`：版本描述更新為 v4.1，`system/changelog.md` checkbox 改為「確認存在」，`project_memory_template.md` 生成方式改為依模板格式（含 Linked Projects 欄位）
+- `agent_boot.md` / `agent_manager.md`：標題版本更新為 v4.1
+
+### 架構異動
+- 主路由規範拆為兩層：`agent_boot.md`（每次對話載入）+ `agent_manager.md`（按需載入）
+- Seed 檔案增至 14 個（新增 `agent_boot.md`）
+
+### 文件調整
+- `README.md` 核心需求重構：原 12 條功能性需求（問題與設計原則混寫）改寫為 8 個使用者痛點（P1~P8），每條說明問題根因與對應解法，移除實作細節描述（五階段分工、冪等性、角色隔離等設計原則改為隱含在解法中）
+
+---
+
 ## [v4.0] — 2026-06-21
 
 ### 新增功能

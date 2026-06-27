@@ -17,11 +17,9 @@
 ## SOP 執行步驟
 
 **前置：路徑初始化**
-依 `current_project` 與 `project_memory.md` 決定 `<AGENT_ROOT>` 與 `<CODE_ROOT>`：
-- `"system"` → `<AGENT_ROOT>` = `system/`；`<CODE_ROOT>` = `system/`
+依 `current_project` 決定 `<AGENT_ROOT>`（本角色只讀寫任務單與狀態，不涉及 CODE_ROOT）：
+- `"system"` → `<AGENT_ROOT>` = `system/`
 - 專案名稱 → `<AGENT_ROOT>` = `projects/<current_project>/agent/`
-           → `<CODE_ROOT>` = `project_memory.md` 中 `Project Root` 欄位值
-                            （`Project Type: internal` 或欄位不存在時，預設 `<CODE_ROOT>` = `projects/<current_project>/`）
 
 0. **交叉驗證（入口）：** 確認 `current_focus` 指向的任務單實際位於 `<AGENT_ROOT>tasks/failed/`，且 `## 3. 執行結果` 含 Error Log 或 `[VERIFIER_FAIL]` 標記。若 Log 缺漏：於 `## 3. 執行結果` 註記「Error Log 缺漏」，一律按「執行問題」路由至 `analyzing_inbox`（Mode C），修復計畫的第一個任務必須是「重新執行驗證並記錄實際輸出」。
 

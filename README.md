@@ -6,14 +6,14 @@
 
 ## 啟動方式
 
-在 CLI 對話框輸入以下指令，讓 Agent 讀取規範並進入角色：
+每次對話開始時，將 `agent_boot.md` 的內容作為系統提示貼入，或輸入以下啟動指令：
 
 ```
-讀取 agent_manager.md，進入角色後說明當前系統狀態，等待指令。
+讀取 agent_boot.md，進入角色後說明當前系統狀態，等待指令。
 ```
 
-Agent 應依序完成：
-1. 讀取 `agent_manager.md` — 載入核心鐵律與主路由規則
+Agent 會依序完成：
+1. 讀取 `agent_boot.md` — 載入路由邏輯與核心鐵律
 2. 讀取 `system/agent_config.json` — 建立本次可用外部代理清單（檔案不存在則略過）
 3. 讀取 `agent_state.json` — 確認 `status` / `current_project` / `current_focus`
 4. 依 `status` 分流：
@@ -22,39 +22,107 @@ Agent 應依序完成：
 
 ---
 
-## 核心需求 (Core Requirements)
+## CLI 整合
 
-1. **中斷與當機恢復**：系統重啟後能精準接續進度，絕對不重複做白工。
-2. **歷程絕對可追查**：Agent 的決策與工作軌跡必須留下實體紀錄。
-3. **模糊需求轉化**：具備「分析師」大腦，面對模糊需求能先暫停並向人類對齊，確認後先產出計畫書，再切分為具體任務單。
-4. **系統與專案完全隔離**：全域系統 (system) 與業務專案 (projects) 的任務流必須物理隔離，互不污染。
-5. **嚴守專案規範**：處理專案時，強制讀取專屬的專案記憶與規範，禁止越權。
-6. **五階段分工協作**：分析師負責理解需求並產出計畫書；調度員依計畫書建立任務單；執行者只能切換角色執行，禁止擅自變更架構或生出新任務；輸出驗證者以對抗立場獨立審查執行結果；診斷員在任務失敗後分類根因，決定重試或升級人工介入。
-7. **現況核對（冪等性）**：導入 IaC 精神，執行前必須先檢查實際狀態，目標達成即打勾，防止重複執行。
-8. **系統自我升級 (Hot Upgrade)**：系統擴充功能時不需重新自舉，透過全域任務單讓 Agent 自己改寫自己的規則。
-9. **極簡自舉 (Genesis Bootstrap)**：僅需 13 個實體檔案作為種子（`agent_manager.md`、`agent_state.json`、`system/agent_config.json`、`system/inbox/000_bootstrap.md`、`system/roles/` 下五個角色設定檔，以及 `system/templates/` 下四個標準範本），讓系統自己把完整目錄結構蓋出來。
-10. **角色職責強制隔離 (Role Boundary Enforcement)**：每個執行角色的唯一目標與絕對禁止事項，必須以獨立實體檔案定義，不得混寫於主規範，確保角色邊界在載入時即被強制執行。
-11. **外部專案引入**：業務專案的程式碼可存放於系統目錄之外，Agent OS 只在 `projects/<name>/agent/` 維護任務記憶與流水線；透過 `project_memory.md` 的 `Project Root` 欄位指向程式碼實際位置。
-12. **異質代理調用**：可選配其他 AI CLI（如 Codex、Gemini CLI）擔任執行者或對抗驗證者，透過 `system/agent_config.json` 逐一開關，不影響主流程結構。
+Agent OS 的設計以 **每次對話讀一份短檔案** 為核心，兼容任何支援系統提示或文件載入的 AI CLI，不需要改變既有操作習慣。
+
+### Claude Code
+
+在專案根目錄建立 `CLAUDE.md`，內容只需一行：
+
+```
+@agent_boot.md
+```
+
+Claude Code 每次啟動時會自動載入 `CLAUDE.md`，Agent OS 即自動就位，無需額外輸入任何啟動指令。
+
+### Gemini CLI
+
+在專案根目錄建立 `GEMINI.md`，貼入 `agent_boot.md` 的完整內容，Gemini CLI 啟動時會自動載入。
+
+或於每次對話開始時執行：
+
+```bash
+gemini --system-prompt "$(cat agent_boot.md)"
+```
+
+### OpenAI Codex CLI
+
+於每次對話開始時執行：
+
+```bash
+codex --instructions "$(cat agent_boot.md)"
+```
+
+或在 Codex 支援的設定檔（`AGENTS.md`）中貼入 `agent_boot.md` 的完整內容。
+
+### 其他 CLI
+
+任何支援系統提示的 CLI，通用啟動指令為：
+
+```
+讀取 agent_boot.md，進入角色後說明當前系統狀態，等待指令。
+```
+
+> **會話邊界原則：** 每個 workflow 階段（分析 / 調度 / 執行 / 驗證 / 診斷）完成後，Agent 會輸出 `[WAITING_FOR_USER_INPUT]` 並停止。建議在此重新開啟對話並重貼系統提示，讓模型從乾淨狀態繼續，避免長上下文導致規則稀釋。`agent_boot.md` 僅 71 行，重貼成本極低。
 
 ---
 
-## 需求對應解決方法 (Architecture Mapping)
+## 核心問題與解決方案
 
-| 核心需求 | 系統解決方法 |
-|----------|-------------|
-| 1. 中斷恢復 | **狀態指針 + 節點即時存檔**：`agent_state.json` 記住當前關注點；任務執行時將 `[ ]` 打勾為 `[x]` 並即時存檔，重啟後只挑未打勾的執行。 |
-| 2. 歷程追查 | **雙軌歷程**：任務依序從 `todo/` → `doing/` → `done/` 物理流轉；需求單與計畫書分別歸檔至 `requirements/` 與 `plans/`；完成摘要追加至 `changelog.md`，三層記錄互補。 |
-| 3. 模糊需求轉化 | **五階段分工（Analyze → Dispatch → Execute → Verify → Diagnose）**：所有需求統一進入 `inbox/`，Agent 強制先理解並確認「驗收條件」與「任務類型」，主動掃描模糊點後產出中介計畫書，再由調度員轉化為標準任務單。 |
-| 4. 系統與專案隔離 | **`current_project` 顯式路由**：`agent_state.json` 的 `current_project` 欄位明確標示作業層級（專案名 / `"system"` / `null`）；所有任務產出必須落在對應層級目錄下，路徑與歸屬雙重鎖定。 |
-| 5. 嚴守專案規範 | **主路由依 `current_project` 強制讀取**：啟動時主路由直接依 `current_project` 決定是否載入 `project_memory.md`；若為專案層級則讀取後才能繼續，不讀不動。 |
-| 6. 五階段分工協作 | **委派式模型（Analyze → Dispatch → Execute → Verify → Diagnose）**：分析師產出計畫書；調度員生成任務單；執行者依 `doing_task.md` 執行；輸出驗證者以對抗清單獨立審查，切斷確認偏誤；診斷員在失敗時分類根因，決定重試路徑或升級人工介入。 |
-| 7. 現況核對 | **宣告式核對（Reality Check）**：執行者執行 `[ ]` 前必須先確認實際現況；若目標已達成，直接標記 `[x]`，提供最強防呆保護。 |
-| 8. 自我升級 | **全域收件匣（Global Inbox）**：升級需求丟入全域 `inbox/`，系統轉化為 `SYS-` 任務，Agent 依規則修改自己的 `agent_manager.md`。 |
-| 9. 極簡自舉 | **元需求種子（Meta-Requirement）**：13 個種子檔案作為起點，Agent 走完一次完整生命週期後，OS 骨架即建置完成。 |
-| 10. 角色職責強制隔離 | **獨立角色設定檔（`system/roles/`）**：各執行角色各自存為獨立 Markdown 檔，強制列出「唯一目標」與「絕對禁止」；主路由啟動時動態載入對應角色，職責邊界在讀取瞬間即被套用，無法被其他角色的規則污染。 |
-| 11. 外部專案引入 | **`<CODE_ROOT>` / `<AGENT_ROOT>` 雙路徑**：Agent 管理檔案（任務單、計畫書等）永遠位於 `projects/<name>/agent/`；程式碼操作路徑由 `project_memory.md` 的 `Project Root` 欄位決定，internal 時同層、external 時指向外部絕對路徑。 |
-| 12. 異質代理調用 | **`agent_config.json` 開關**：每個外部代理可獨立 `enabled: true/false`，`verifying_output` 優先調用外部 verifier（不同廠商模型，消除同模型偏誤），CLI 失敗時自動 fallback 至自行審查。 |
+### P1｜AI 的工作記憶問題
+每次對話結束，AI 失去所有專案脈絡：架構決策、命名慣例、技術棧限制。下次執行時從零開始，容易做出與前次矛盾的決策，架構隨時間悄悄漂移。
+
+**解法：** `project_memory.md` 作為「當前真相」快照（強制在任務前讀取，有架構變動即覆寫）；`changelog.md` 保存歷史紀錄；每次需求完成後強制重讀 memory 逐區塊核查，確保快照不過期。
+
+---
+
+### P2｜長對話後 AI 退化為問答模式
+對話越長，早期的系統提示被後續內容稀釋，AI 開始依賴對話慣性而非規範，從有序執行退化為隨意回答，任務邊界消失。
+
+**解法：** `agent_boot.md` 僅 71 行，包含完整路由邏輯與 4 條核心鐵律，每次對話重貼即可從乾淨狀態啟動；角色細節（`system/roles/`）按需載入，不佔用核心上下文；每個 workflow 階段完成後停止，建議重開對話繼續。
+
+---
+
+### P3｜AI 自我驗證等同沒有驗證
+執行者與驗證者為同一個 AI、同一個 context，傾向相信自己做對了。「看起來沒問題」不等於真的通過驗收條件，確認偏誤是結構性缺陷，無法靠提示詞解決。
+
+**解法：** `verifying_output` 角色以對抗立場獨立審查：context 刻意被切小（只讀驗收標準、輸出摘要、固定對抗清單，禁讀執行過程），消除確認偏誤；可接入不同廠商 AI CLI 作為 verifier，從模型層面隔離偏誤來源。
+
+---
+
+### P4｜模糊需求直接進入執行
+沒有明確驗收條件就開始執行，AI 自行填補歧義、選擇技術方向，等做完才發現方向錯誤，大量返工。
+
+**解法：** `analyzing_inbox` 角色在執行前強制澄清：被動校驗（驗收條件與任務類型必填）+ 主動掃描歧義（歧義驗收條件、未指定技術方向、邊界不清楚）；產出計畫書作為人工審核的中介產物，確認後才進入執行。
+
+---
+
+### P5｜任務中斷後狀態不明，難以精準接續
+對話關閉、系統重啟或上下文超限後，不清楚哪些步驟已完成、哪些還沒執行，容易重複執行或遺漏，無法安全接續。
+
+**解法：** `agent_state.json` 記錄精確的恢復指針（status / current_project / current_focus）；任務單物理流轉（`todo/` → `doing/` → `done/`）確保狀態可觀察；`[ ]` 步驟即時打勾存檔，重啟後只執行未完成的步驟（冪等性）。
+
+---
+
+### P6｜多服務開發的跨服務盲點
+修改 Service A 的程式碼時，AI 不知道 Service B 的介面契約，容易產生靜默的破壞性變更，直到整合測試才發現問題。
+
+**解法：** `project_memory.md` 的 `Linked Projects` 欄位指定關聯服務；Agent 載入主專案後自動讀取關聯服務 memory 作為唯讀背景脈絡，執行時遵守其介面契約；跨服務修改需求必須拆分為各自獨立需求單，確保邊界清晰。
+
+---
+
+### P7｜異質 AI 工具各自為政，無統一工作流
+Claude 負責分析、Codex 執行程式碼、Gemini 做驗證，各自獨立使用，沒有協調機制，驗證者與執行者來自同一廠商時偏誤來源相同。
+
+**解法：** `system/agent_config.json` 統一管理所有外部 AI CLI，按角色（executor / verifier）啟用；`verifying_output` 優先調用外部 verifier（不同廠商 → 偏誤來源獨立），CLI 失敗時自動 fallback；`CLAUDE.md` / `GEMINI.md` / `AGENTS.md` 讓各 CLI 無縫銜接同一套工作流。
+
+---
+
+### P8｜現有大型程式碼庫難以快速納入 AI 工作流
+手動描述企業級程式碼庫的技術棧、服務邊界、基礎設施往往費時且不完整，AI 在認知殘缺的情況下開始執行，風險極高。
+
+**解法：** 「引入專案」指令觸發遞迴掃描：自動找出所有 manifest 檔（`package.json`、`go.mod`、`*.csproj` 等）、容器設定、環境設定與各層 `README.md`，依目錄分組識別服務邊界，草擬 `project_memory.md` 後等待人工確認，不強制接受掃描結果。
 
 ---
 
@@ -63,7 +131,8 @@ Agent 應依序完成：
 ```
 / (Root)
 ├── agent_state.json            # 全域狀態指針：status / current_project / current_focus
-├── agent_manager.md            # 核心運作規範：主路由、核心鐵律、附錄範本索引
+├── agent_boot.md               # 會話入口（每次對話貼入）：路由邏輯 + 核心鐵律，71 行
+├── agent_manager.md            # 詳細流程手冊（按需載入）：外部專案引入、建單流程、範本索引
 │
 └── system/                     # 全域系統層：負責 Agent OS 本身的運作與升級
     ├── agent_config.json       # 外部代理開關：enabled / command / roles（可選）
@@ -87,12 +156,12 @@ Agent 應依序完成：
         ├── inbox_template.md            # 需求單範本
         ├── plan_template.md             # 拆解計畫書範本（含 Preferred-Executor 欄位）
         ├── task_template.md             # 任務單範本（含輸出摘要與驗證裁決區塊）
-        └── project_memory_template.md   # 專案記憶體範本（含 Project Type / Project Root）
+        └── project_memory_template.md   # 專案記憶體範本（含 Project Type / Project Root / Linked Projects）
 
 projects/                       # 業務專案層：所有實際開發專案的掛載點
 └── <project-name>/
     ├── agent/                  # Agent 管理層（任務流與專案記憶，永遠在系統內）
-    │   ├── project_memory.md   # 架構快照：技術規範、Project Root（外部專案時指向外部路徑）
+    │   ├── project_memory.md   # 架構快照：技術規範、Project Root、Linked Projects（關聯服務唯讀感知）
     │   ├── changelog.md        # 變更日誌：每次需求完成後追加（可無限延伸）
     │   ├── inbox/              # 專案收件匣
     │   ├── requirements/       # 已歸檔的需求單
@@ -136,9 +205,11 @@ projects/
 ```markdown
 **Project Type:** internal
 **Project Root:** N/A
+**Linked Projects:** N/A
 ```
 
 其餘欄位填入架構快照（核心身分、服務拆分、基礎設施、命名慣例）。禁止寫入歷史紀錄或除錯日誌。
+若此專案需感知其他已引入服務（如共用 Auth 服務），在 `Linked Projects` 填入對應專案名稱（逗號分隔）。
 
 ---
 
@@ -154,19 +225,25 @@ projects/
 引入專案 <name>
 ```
 
-Agent 會詢問程式碼根目錄路徑，然後自動建立：
-- `projects/<name>/agent/` 完整子目錄結構
-- `projects/<name>/agent/project_memory.md`（Project Type: external，Project Root: 你提供的路徑）
-- `projects/<name>/agent/changelog.md`
+Agent 會詢問程式碼根目錄路徑，接著自動執行：
+1. 建立 `projects/<name>/agent/` 完整子目錄結構
+2. **遞迴掃描專案**：找出所有 manifest 檔（`package.json`、`go.mod`、`*.csproj` 等）、容器設定（`Dockerfile`、`docker-compose*.yml`）、環境設定（`.env.example`）及各層 `README.md`，依目錄分組自動辨識服務邊界
+3. 草擬 `project_memory.md` 並輸出供確認，同時詢問是否有需要連結的關聯專案（Linked Projects）
+4. 確認後寫入 `project_memory.md` 與空白 `changelog.md`
 
 完成後，將需求單放入 `projects/<name>/agent/inbox/` 即可開始。
 
-**`project_memory.md` 範例（external）：**
+**Linked Projects（跨服務感知）：**
+
+若多個獨立服務需要互相感知（例如 API Gateway 需要了解下游服務的介面），可在引入時指定關聯：
 
 ```markdown
 **Project Type:** external
-**Project Root:** /Users/Kevin/source_code/my-api
+**Project Root:** /Users/Kevin/source_code/api-gateway
+**Linked Projects:** auth-service, user-service
 ```
+
+Agent 執行 `api-gateway` 任務時，會同時讀取 `auth-service` 與 `user-service` 的 `project_memory.md` 作為唯讀背景脈絡，確保不產生跨服務衝突。各服務仍保持獨立任務佇列，互不干涉。
 
 ---
 
@@ -337,7 +414,7 @@ Agent 會詢問程式碼根目錄路徑，然後自動建立：
 
 **v3.6**：`doing_task` 自行執行並自行驗證，同一個 context、同一個模型，傾向相信自己做對了。
 
-**v3.7 改動**：
+**v4.0 改動**：
 - 新增第五個角色 **`verifying_output`（輸出驗證者）**，在 `doing_task` 與 `done/` 之間插入獨立審查關卡
 - **對抗裁判設計**：驗證者的 context 刻意被切小，只能讀三個輸入（驗收標準、輸出摘要、固定對抗清單），無法繼承執行者的確認偏誤
 - **固定對抗清單（A~E）**：AC 覆蓋率、驗證品質、邊界條件、範圍符合、副作用——五個方向逐一套用，等效 Tekton Build Day 專案的「20 個測試」
@@ -347,7 +424,7 @@ Agent 會詢問程式碼根目錄路徑，然後自動建立：
 
 **v3.6**：所有角色均由啟動 Agent OS 的同一個 AI 執行，Claude 審查 Claude 的輸出，偏誤來源相同。
 
-**v3.7 改動**：
+**v4.0 改動**：
 - 新增 **`system/agent_config.json`** 外部代理開關，支援任何安裝於本機的 AI CLI（Codex、Gemini CLI 等）
 - `verifying_output` 優先使用外部 verifier 代理執行對抗審查（不同廠商模型 → 偏誤來源獨立），CLI 失敗時自動 fallback 至內建流程
 - `doing_task` 支援將執行步驟委派給外部 executor 代理，任務單透過 `Preferred-Executor` 欄位指定
@@ -356,14 +433,14 @@ Agent 會詢問程式碼根目錄路徑，然後自動建立：
 
 **v3.6**：所有專案的程式碼都必須放在 `projects/<name>/` 下，與 Agent OS 綁定，限制靈活性。
 
-**v3.7 改動**：
+**v4.0 改動**：
 - **雙路徑拆分**：`<AGENT_ROOT>`（`projects/<name>/agent/`，永遠在系統內）與 `<CODE_ROOT>`（程式碼實際位置）分離
 - `project_memory.md` 新增 `Project Type`（internal / external）與 `Project Root`（external 時為絕對路徑）欄位
 - idle 狀態新增 **「引入專案」** 指令：一行指令自動建立 `agent/` 目錄結構與初始 project_memory，程式碼原地不動
 
 #### v3.6 vs v4.0 對照表
 
-| 項目 | v3.6 | v3.7 |
+| 項目 | v3.6 | v4.0 |
 |------|------|------|
 | 執行角色數量 | 4 個 | 5 個（新增 `verifying_output`）|
 | 驗證方式 | 執行者自行驗證 | 獨立驗證者對抗審查（context 隔離）|
@@ -375,3 +452,51 @@ Agent 會詢問程式碼根目錄路徑，然後自動建立：
 | 引入既有專案 | 手動建立目錄結構 | `引入專案` 指令一步完成 |
 | 種子檔案數量 | 11 個 | 13 個（新增 `verifying_output.md`、`agent_config.json`）|
 | CLI 失敗保護 | 無外部代理 | 外部 CLI 失敗自動 fallback 自行審查 |
+
+---
+
+### v4.0 → v4.1
+
+#### 問題一：規範體積過大，長上下文下 Agent 退化為問答模式
+
+**v4.0**：`agent_manager.md` 同時承載路由邏輯與詳細流程，約 160 行，需在整個對話生命週期中持續記住，長上下文後模型開始依賴對話慣性而非規範。
+
+**v4.1 改動**：
+- **拆分啟動腦**：路由邏輯與 4 條核心鐵律抽離為 `agent_boot.md`（71 行），每次對話貼入；詳細流程（外部專案引入、建單流程）留於 `agent_manager.md` 按需載入
+- **會話邊界原則**：每個階段完成後 Agent 輸出 `[WAITING_FOR_USER_INPUT]` 停止，重新對話重貼 `agent_boot.md` 可從乾淨狀態繼續
+- **跨 CLI 整合說明**：新增 CLI 整合章節，涵蓋 Claude Code（`CLAUDE.md`）、Gemini CLI（`GEMINI.md`）、Codex CLI，使用者不需改變操作習慣
+
+#### 問題二：引入外部專案時 project_memory 為空白，需手動填寫
+
+**v4.0**：「引入專案」指令建立空白 `project_memory.md`，使用者需自行填寫技術棧與架構，容易遺漏或不完整。
+
+**v4.1 改動**：
+- **遞迴掃描引入**：自動遞迴搜尋所有 manifest 檔（`package.json`、`go.mod`、`*.csproj` 等，排除 `node_modules/`）、容器設定、環境設定與各層 README，依目錄分組識別服務邊界
+- 草擬 `project_memory.md` 後輸出供使用者確認，**確認後才寫入**，不強制接受
+
+#### 問題三：project_memory、changelog 未隨任務完成更新
+
+**v4.0**：`doing_task` 僅在「涉及架構變動時」才更新 `project_memory.md`，由 Agent 自行判斷是否更新，實際上幾乎不更新。
+
+**v4.1 改動**：
+- **強制記憶核查**：每次需求完成後，`doing_task` 必須重新讀取 `project_memory.md` 逐區塊核查，有差異即覆寫；核查結論（「無變動」或「已更新 X 區塊」）一併寫入 changelog
+
+#### 問題四：多服務專案缺乏跨服務感知機制
+
+**v4.0**：各專案完全隔離，處理 A 服務任務時無法感知 B 服務的介面契約與技術棧，容易產生跨服務衝突。
+
+**v4.1 改動**：
+- **Linked Projects**：`project_memory.md` 新增 `Linked Projects` 欄位，列出關聯服務名稱
+- Agent 載入主專案 memory 後自動讀取關聯服務的 memory 作為唯讀上下文；關聯服務的介面契約與技術棧邊界納入任務執行的約束條件
+- 嚴格唯讀原則：關聯服務僅感知，任何跨服務修改需求必須拆分為各自獨立需求單
+
+#### v4.0 vs v4.1 對照表
+
+| 項目 | v4.0 | v4.1 |
+|------|------|------|
+| 每次對話必讀規範 | `agent_manager.md`（160 行）| `agent_boot.md`（71 行）|
+| 詳細流程位置 | 混於核心規範 | `agent_manager.md` 按需載入 |
+| 外部專案引入 | 空白 `project_memory.md` | 遞迴掃描後草擬，確認才寫入 |
+| project_memory 更新 | 自行判斷，多數不更新 | 每次需求完成強制核查 |
+| 多服務感知 | 無 | Linked Projects 唯讀上下文 |
+| 種子檔案數量 | 13 個 | 14 個（新增 `agent_boot.md`）|

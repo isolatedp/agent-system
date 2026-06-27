@@ -41,7 +41,10 @@
 }
 ```
 
-2. **初始化目錄：** 確認 `<AGENT_ROOT>tasks/` 下有 `todo/`、`doing/`、`done/`、`blocked/`、`failed/` 五個子目錄，缺者立即建立。
+2. **初始化目錄：** 確認以下目錄均存在，缺者立即建立：
+   - `<AGENT_ROOT>tasks/` 下的 `todo/`、`doing/`、`done/`、`blocked/`、`failed/`
+   - `<AGENT_ROOT>requirements/`
+   - `<AGENT_ROOT>plans/`
 
 3. **生成任務單：** 依計畫書清單在 `<AGENT_ROOT>tasks/todo/` 生成任務單，套用 `task_template.md` 格式。精準填寫 Assignee 與 Preferred-Executor（依計畫書對應欄位），包含具體 `[ ]` 步驟與 `## 2. 驗證標準`（標明驗證級別與 AC 條目）。**`## 0. 初始紀錄` 保留空白（填「未開工」），由 doing_task 開工時填寫。**
    **冪等規則（退單再入適用）：** `todo/` 中已存在的任務單不得重複生成，僅補齊缺漏區塊。

@@ -2,6 +2,7 @@
 
 **Project Type:** [internal / external]
 **Project Root:** [N/A（internal 時）/ 程式碼根目錄的絕對路徑（external 時）]
+**Linked Projects:** [N/A / 以逗號分隔的關聯專案名稱，如 auth-service, user-service]
 
 # 1. 核心身分 (Core Identity)
 - [例如：Laravel 10 Backend / Angular 17+ Frontend]

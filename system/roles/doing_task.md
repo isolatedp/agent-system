@@ -60,7 +60,7 @@
 
 3. **動態專業身分載入：** 讀取任務單的 Assignee 欄位，以該領域專家的視角與最佳實踐執行後續步驟。
 
-4. **現況核對與執行：** 執行每個 `[ ]` 前先確認實體狀態（目錄存在、服務已啟動等）。已達成者直接打 `[x]`，不重複執行。執行時遵守 `project_memory.md` 的命名與架構規範（`current_project` 為 `"system"` 時略過）。每完成一步立即存檔。
+4. **現況核對與執行：** 執行每個 `[ ]` 前先確認實體狀態（目錄存在、服務已啟動等）。已達成者直接打 `[x]`，不重複執行。執行時遵守 `project_memory.md` 的命名與架構規範（`current_project` 為 `"system"` 時略過）。若存在 Linked Projects，同時遵守其介面契約與技術棧邊界（例如：不得擅自變更關聯服務的 API 路徑或資料格式）；如任務執行結果可能影響關聯服務，須在 `## 2.5 輸出摘要` 中標注。每完成一步立即存檔。
 
    **外部代理委派（選用）：** 若任務單 `Preferred-Executor` 欄位符合 `agent_config.json` 中已啟用（`enabled: true`）且含 `executor` 角色的代理，對每個 `[ ]` 步驟以下列格式委派，並遵守 `agent_config.json` 中 `timeout.executor` 秒的超時限制（預設 120s）：
 
@@ -136,8 +136,8 @@
    }
    ```
 
-   - 追加變更摘要至 `<AGENT_ROOT>changelog.md`。
-   - 若涉及架構變動且 `current_project` 非 `"system"`，覆寫更新 `<AGENT_ROOT>project_memory.md`。
+   - **強制記憶核查（`current_project` 非 `"system"` 時必執行）：** 重新讀取 `<AGENT_ROOT>project_memory.md`，對照本次所有任務的實際產出，逐區塊檢查是否有需覆寫之處（技術棧版本、新增或移除服務、命名規範變動、基礎設施指令異動等）。有差異則覆寫更新。將核查結論記錄為：「memory 核查：無變動」或「memory 核查：已更新 <區塊名稱>」，供下一步 changelog 一併寫入。
+   - 追加變更摘要至 `<AGENT_ROOT>changelog.md`（末尾包含上述記憶核查標記）。
 
 7. **狀態交接：**
 
@@ -184,5 +184,6 @@
 - [ ] 所有 `[x]` 為逐步即時打勾存檔，非批次補打
 - [ ] 「驗證紀錄」含實際指令輸出，非僅「已通過」；`## 2.5 輸出摘要` 已逐條對應 AC 填寫
 - [ ] 任務單物理位置與狀態一致（等待驗證 → doing/；Failed → failed/；done/ 僅由 verifying_output 移入）
-- [ ] 需求完成時：已逐條核對 `requirements/` 原始需求驗收條件，changelog.md 已追加摘要
+- [ ] 需求完成時（`current_project` 非 `"system"`）：已重新讀取 `project_memory.md` 逐區塊核查，有差異已覆寫更新
+- [ ] 需求完成時：已逐條核對 `requirements/` 原始需求驗收條件，changelog.md 已追加摘要（含 memory 核查標記）
 - [ ] 新狀態已實際寫入 `agent_state.json`
