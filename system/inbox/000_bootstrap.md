@@ -35,4 +35,4 @@
 - [ ] 任務執行完畢並通過驗證後，將本原始需求 `system/inbox/000_bootstrap.md` 搬移至 `system/requirements/`、產出的計畫書搬移至 `system/plans/` 歸檔。
 
 ## 3. 參考資訊 (Context / References)
-- 請嚴格參照《Agent OS v4.1》的 `agent_boot.md`（主路由與核心鐵律）、`agent_manager.md`（詳細流程）、`system/roles/`（各角色 SOP）與 `system/templates/`（標準範本）進行實作。
+- 請嚴格參照《Agent OS v4.2》的 `agent_boot.md`（主路由與核心鐵律）、`agent_manager.md`（詳細流程）、`system/roles/`（各角色 SOP）與 `system/templates/`（標準範本）進行實作。
