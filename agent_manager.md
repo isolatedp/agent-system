@@ -18,7 +18,7 @@
    - **說明文件：** 讀取根目錄 `README.md` 及每個已識別服務目錄下的 `README.md`。
    從上述結果提取：各服務技術棧、服務間依賴關係、基礎設施拓撲、啟動指令與既有命名慣例。
 4. **草擬 `project_memory.md`：** 依掃描結果填寫核心身分、架構快照、強制規範、基礎設施指令四大區塊，輸出草稿供使用者確認，並詢問：「以上草稿是否正確？可直接回覆修改意見或補充項目。此專案是否有需要連結的已引入關聯專案？（有則提供專案名稱列表；無則填 N/A）」**等待使用者確認或修正後**再寫入檔案。
-5. 生成已確認的 `projects/<name>/agent/project_memory.md`（Project Type: external、Project Root: <使用者提供路徑>、Linked Projects: <使用者確認值>）及空白 `projects/<name>/agent/changelog.md`。
+5. 生成已確認的 `projects/<name>/agent/project_memory.md`（Project Type: external、Project Root: <使用者提供路徑>、Linked Projects: <使用者確認值>）、空白 `projects/<name>/agent/changelog.md` 及空白 `projects/<name>/agent/instance_log.md`。
 6. 回報完成訊息，**不修改 `agent_state.json`**，保持 `status: idle`。
 
 ---

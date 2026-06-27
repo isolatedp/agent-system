@@ -73,7 +73,7 @@ codex --instructions "$(cat agent_boot.md)"
 ### P1｜AI 的工作記憶問題
 每次對話結束，AI 失去所有專案脈絡：架構決策、命名慣例、技術棧限制。下次執行時從零開始，容易做出與前次矛盾的決策，架構隨時間悄悄漂移。
 
-**解法：** `project_memory.md` 作為「當前真相」快照（強制在任務前讀取，有架構變動即覆寫）；`changelog.md` 保存歷史紀錄；每次需求完成後強制重讀 memory 逐區塊核查，確保快照不過期。
+**解法：** `project_memory.md` 作為「當前真相」快照（強制在任務前讀取，有架構變動即覆寫）；`instance_log.md` 保存任務完成歷史；每次需求完成後強制重讀 memory 逐區塊核查，確保快照不過期。
 
 ---
 
@@ -151,7 +151,7 @@ Claude 負責分析、Codex 執行程式碼、Gemini 做驗證，各自獨立使
     │   └── failed/             # 驗證失敗的任務（附錯誤日誌，退回 analyzing_inbox）
     ├── requirements/           # 已歸檔的需求單
     ├── plans/                  # 已歸檔的計畫書
-    ├── changelog.md            # 系統變更日誌：每次系統任務完成後追加
+    ├── changelog.md            # 系統版本歷史（origin 維護，僅記錄版本升級）
     └── templates/              # 標準範本目錄
         ├── inbox_template.md            # 需求單範本
         ├── plan_template.md             # 拆解計畫書範本（含 Preferred-Executor 欄位）
@@ -162,7 +162,8 @@ projects/                       # 業務專案層：所有實際開發專案的�
 └── <project-name>/
     ├── agent/                  # Agent 管理層（任務流與專案記憶，永遠在系統內）
     │   ├── project_memory.md   # 架構快照：技術規範、Project Root、Linked Projects（關聯服務唯讀感知）
-    │   ├── changelog.md        # 變更日誌：每次需求完成後追加（可無限延伸）
+    │   ├── changelog.md        # 專案版本日誌（人工維護，記錄重大版本變更）
+    │   ├── instance_log.md     # 任務執行記錄：每次需求完成後追加（gitignore，不納入版控）
     │   ├── inbox/              # 專案收件匣
     │   ├── requirements/       # 已歸檔的需求單
     │   ├── plans/              # 已歸檔的計畫書
@@ -313,7 +314,7 @@ Agent 執行 `api-gateway` 任務時，會同時讀取 `auth-service` 與 `user-
 **v1.0**：每完成一個需求就往 `project_memory.md` 追加，架構說明與工作日誌混雜，context 壓力隨時間遞增。
 
 **v2.3 改動**：
-- **雙軌記憶**拆分職責：`project_memory.md` 僅保留架構快照（穩定不增長）；每次任務完成的摘要改追加至 `changelog.md`
+- **雙軌記憶**拆分職責：`project_memory.md` 僅保留架構快照（穩定不增長）；每次任務完成的摘要改追加至 `instance_log.md`（不納入版控）
 
 #### 問題三：inbox 無結構，驗收標準不明確
 
@@ -329,7 +330,7 @@ Agent 執行 `api-gateway` 任務時，會同時讀取 `auth-service` 與 `user-
 | 項目 | v1.0 | v2.3 |
 |------|------|------|
 | 強制驗證 | 無 | `## Verification` 兩級（Static / Runtime）|
-| 記憶體管理 | `project_memory.md` 持續追加 | 雙軌（快照覆寫 + changelog 追加）|
+| 記憶體管理 | `project_memory.md` 持續追加 | 雙軌（快照覆寫 + instance_log 追加）|
 | 任務可追溯性 | 無 | 任務單新增 `Source: REQ-XXX` 欄位 |
 | 架構層隔離 | 無 | 單張任務不可跨越不同架構層 |
 | 驗證失敗出口 | 無定義 | `tasks/failed/` + 退回重評估 |
@@ -479,7 +480,7 @@ Agent 執行 `api-gateway` 任務時，會同時讀取 `auth-service` 與 `user-
 **v4.0**：`doing_task` 僅在「涉及架構變動時」才更新 `project_memory.md`，由 Agent 自行判斷是否更新，實際上幾乎不更新。
 
 **v4.1 改動**：
-- **強制記憶核查**：每次需求完成後，`doing_task` 必須重新讀取 `project_memory.md` 逐區塊核查，有差異即覆寫；核查結論（「無變動」或「已更新 X 區塊」）一併寫入 changelog
+- **強制記憶核查**：每次需求完成後，`doing_task` 必須重新讀取 `project_memory.md` 逐區塊核查，有差異即覆寫；核查結論（「無變動」或「已更新 X 區塊」）一併寫入 `instance_log.md`
 
 #### 問題四：多服務專案缺乏跨服務感知機制
 

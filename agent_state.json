@@ -1,6 +1,7 @@
 {
-  "status": "analyzing_inbox",
-  "current_project": "system",
-  "current_focus": "system/inbox/000_bootstrap.md",
-  "last_updated": "2026-05-27T00:00:00Z"
+  "schema_version": "4.2",
+  "status": "pending_initialization",
+  "current_project": null,
+  "current_focus": null,
+  "last_updated": null
 }

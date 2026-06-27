@@ -8,7 +8,21 @@
 
 ## 1. 讀取核心狀態
 
-讀取 `agent_state.json`，取得 `status`、`current_project`、`current_focus`、`last_updated`。
+讀取 `agent_state.default.json`，取得當前規範的 `schema_version`。
+
+若 `agent_state.json` **不存在**：
+- 從 `agent_state.default.json` 複製建立 `agent_state.json`，輸出提示：「agent_state.json 不存在，已從預設值建立，請執行 Bootstrap 初始化。」
+
+若 `agent_state.json` **存在**：
+- 讀取並取得 `status`、`current_project`、`current_focus`、`last_updated`、`schema_version`
+- 若 `schema_version` 與 `agent_state.default.json` 的 `schema_version` **不符**，詢問使用者：
+  > Schema 版本不符（當前：`<agent_state.json 的版本>`，最新：`<default 的版本>`）。請選擇處理方式：
+  > A. 自動遷移（保留現有值，補入新欄位預設值，移除廢棄欄位）
+  > B. 手動處理（顯示欄位差異，等待使用者自行編輯 agent_state.json 後輸入「繼續」）
+  > C. 略過（以現有 agent_state.json 繼續，風險自負）
+  
+  等待使用者選擇後才繼續。選 A 時自動完成遷移並存檔；選 B 時列出新舊欄位 diff 並停止等待；選 C 時直接繼續。
+
 讀取 `system/agent_config.json`（不存在則略過），建立可用外部代理清單（`enabled: true` 且鍵名不以 `_` 開頭）。
 
 ## 2. 建立全域真相

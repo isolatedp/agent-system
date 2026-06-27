@@ -2,13 +2,32 @@
 
 ---
 
+## [v4.2] — 2026-06-27
+
+### 新增功能
+1. **`instance_log.md` 拆離**：`system/changelog.md` 僅保留 origin 版本歷史；任務執行完成記錄改寫入各層 `instance_log.md`（gitignore，不納入版控），徹底消除升版時 changelog 衝突
+2. **`agent_state.json` Schema 版本管理**：新增 `agent_state.default.json`（origin 管理，含 `schema_version`）；`agent_state.json` 改為 instance 持有（gitignore）；啟動時自動比對 schema 版本，版本不符時詢問使用者選擇遷移方式（A 自動遷移 / B 手動處理 / C 略過）
+3. **Fresh clone 自舉強化**：`agent_boot.md` Step 1 加入 `agent_state.json` 存在性檢查，不存在時自動從 `agent_state.default.json` 複製建立
+
+### 修正
+- `doing_task.md` Step 6：寫入目標 `changelog.md` → `instance_log.md`；交接 JSON 欄位 `changelog_appended` → `instance_log_appended`；自檢清單同步更新
+- `agent_manager.md` 外部專案引入 Step 5：生成清單新增空白 `instance_log.md`
+- `000_bootstrap.md`：AC (1) 補入 `agent_state.default.json` 確認項與 `agent_state.json` 複製建立項；AC (2) 補入 `instance_log.md` 生成項
+- `.gitignore` 新增 `agent_state.json` 與 `system/instance_log.md`
+
+### 架構異動
+- 檔案歸屬明確化：origin 擁有 `changelog.md`（版本歷史）與 `agent_state.default.json`（schema）；instance 擁有 `instance_log.md`（執行記錄）與 `agent_state.json`（運行狀態），後者不參與 git merge
+- `agent_state.json` schema_version 欄位起始值：`"4.2"`
+
+---
+
 ## [v4.1] — 2026-06-27
 
 ### 新增功能
 1. **`agent_boot.md` 啟動腦拆分**：將主路由邏輯與 4 條核心鐵律（單點指揮、專案隔離、即時存檔、諮詢預設）抽離為 71 行的會話入口檔；`agent_manager.md` 改為詳細流程手冊（按需載入），解決長上下文下規範稀釋問題
 2. **Linked Projects 跨服務感知**：`project_memory.md` 新增 `Linked Projects` 欄位；Agent 載入主專案後自動讀取關聯服務 memory 作為唯讀上下文；嚴禁對關聯專案執行任何寫入，跨服務需求必須拆分為獨立需求單
 3. **外部專案遞迴掃描引入**：「引入專案」指令改為遞迴搜尋 manifest 檔（`package.json`、`go.mod`、`*.csproj` 等，排除 `node_modules/`）、容器設定（`Dockerfile`、`docker-compose*.yml`）、環境設定（`.env.example`）與各層 `README.md`，依目錄分組自動辨識服務邊界；草擬 `project_memory.md` 並等待使用者確認（含 Linked Projects 詢問）後才寫入
-4. **強制記憶核查**：`doing_task` 需求完成收尾時必須重新讀取 `project_memory.md` 逐區塊核查（`current_project` 非 `"system"` 時），有差異即覆寫；核查結論（「無變動」或「已更新 X 區塊」）一併寫入 changelog
+4. **強制記憶核查**：`doing_task` 需求完成收尾時必須重新讀取 `project_memory.md` 逐區塊核查（`current_project` 非 `"system"` 時），有差異即覆寫；核查結論（「無變動」或「已更新 X 區塊」）一併寫入 instance_log
 5. **CLI 整合說明**：新增 Claude Code（`CLAUDE.md @agent_boot.md`）、Gemini CLI（`GEMINI.md`）、Codex CLI（`--instructions`）整合方式與會話邊界原則
 
 ### 修正

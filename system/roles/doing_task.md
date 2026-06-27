@@ -136,8 +136,8 @@
    }
    ```
 
-   - **強制記憶核查（`current_project` 非 `"system"` 時必執行）：** 重新讀取 `<AGENT_ROOT>project_memory.md`，對照本次所有任務的實際產出，逐區塊檢查是否有需覆寫之處（技術棧版本、新增或移除服務、命名規範變動、基礎設施指令異動等）。有差異則覆寫更新。將核查結論記錄為：「memory 核查：無變動」或「memory 核查：已更新 <區塊名稱>」，供下一步 changelog 一併寫入。
-   - 追加變更摘要至 `<AGENT_ROOT>changelog.md`（末尾包含上述記憶核查標記）。
+   - **強制記憶核查（`current_project` 非 `"system"` 時必執行）：** 重新讀取 `<AGENT_ROOT>project_memory.md`，對照本次所有任務的實際產出，逐區塊檢查是否有需覆寫之處（技術棧版本、新增或移除服務、命名規範變動、基礎設施指令異動等）。有差異則覆寫更新。將核查結論記錄為：「memory 核查：無變動」或「memory 核查：已更新 <區塊名稱>」，供下一步寫入記錄時一併附上。
+   - 追加變更摘要至 `<AGENT_ROOT>instance_log.md`（末尾包含上述記憶核查標記）。
 
 7. **狀態交接：**
 
@@ -157,7 +157,7 @@
   "evidence": {
     "task_final_path": "<任務單最終物理位置，如 done/TASK-003.md>",
     "verdict_excerpt": "<## 驗證裁決 (Verdict) 的首行，如 PASS / [VERIFIER_FAIL]>",
-    "changelog_appended": "否（需求未完成）"
+    "instance_log_appended": "否（需求未完成）"
   }
 }
 
@@ -170,7 +170,7 @@
   "evidence": {
     "task_final_path": "<任務單最終物理位置，如 done/TASK-003.md>",
     "verdict_excerpt": "<## 驗證裁決 (Verdict) 的首行，如 PASS / [VERIFIER_FAIL]>",
-    "changelog_appended": "是"
+    "instance_log_appended": "是"
   }
 }
 ```
@@ -185,5 +185,5 @@
 - [ ] 「驗證紀錄」含實際指令輸出，非僅「已通過」；`## 2.5 輸出摘要` 已逐條對應 AC 填寫
 - [ ] 任務單物理位置與狀態一致（等待驗證 → doing/；Failed → failed/；done/ 僅由 verifying_output 移入）
 - [ ] 需求完成時（`current_project` 非 `"system"`）：已重新讀取 `project_memory.md` 逐區塊核查，有差異已覆寫更新
-- [ ] 需求完成時：已逐條核對 `requirements/` 原始需求驗收條件，changelog.md 已追加摘要（含 memory 核查標記）
+- [ ] 需求完成時：已逐條核對 `requirements/` 原始需求驗收條件，instance_log.md 已追加摘要（含 memory 核查標記）
 - [ ] 新狀態已實際寫入 `agent_state.json`

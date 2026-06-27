@@ -10,7 +10,9 @@
 ### (1) 補齊 System 全域系統層 (`system/`)
 - [ ] 建立全域任務流五大目錄：`system/tasks/todo/`, `system/tasks/doing/`, `system/tasks/done/`, `system/tasks/blocked/`, `system/tasks/failed/`
 - [ ] 建立全域歸檔目錄：`system/requirements/`（需求單）與 `system/plans/`（計畫書）
-- [x] 確認 `system/changelog.md` 存在（已為 seed file，內含 v4.0 changelog）
+- [x] 確認 `system/changelog.md` 存在（已為 seed file，內含版本歷史）
+- [x] 確認 `agent_state.default.json` 存在（已為 seed file，含 schema_version）
+- [ ] 若 `agent_state.json` 不存在，從 `agent_state.default.json` 複製建立
 - [x] 建立全域範本目錄：`system/templates/`
 - [x] 建立角色設定目錄：`system/roles/`
 - [x] 生成 `system/roles/analyzing_inbox.md`（系統分析師）
@@ -27,6 +29,7 @@
 - [ ] 專屬任務流五大目錄：`projects/_template/agent/tasks/todo/`, `projects/_template/agent/tasks/doing/`, `projects/_template/agent/tasks/done/`, `projects/_template/agent/tasks/blocked/`, `projects/_template/agent/tasks/failed/`
 - [ ] 專案核心記憶體：依 `system/templates/project_memory_template.md` 格式生成 `projects/_template/agent/project_memory.md`（含 Linked Projects 欄位，所有欄位保留佔位符）
 - [ ] 變更日誌：生成空白的 `projects/_template/agent/changelog.md`
+- [ ] 執行記錄：生成空白的 `projects/_template/agent/instance_log.md`
 
 ### (3) 流水線收尾與歸檔
 - [ ] 任務執行完畢並通過驗證後，將本原始需求 `system/inbox/000_bootstrap.md` 搬移至 `system/requirements/`、產出的計畫書搬移至 `system/plans/` 歸檔。
