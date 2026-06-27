@@ -130,12 +130,14 @@ Claude 負責分析、Codex 執行程式碼、Gemini 做驗證，各自獨立使
 
 ```
 / (Root)
-├── agent_state.json            # 全域狀態指針：status / current_project / current_focus
-├── agent_boot.md               # 會話入口（每次對話貼入）：路由邏輯 + 核心鐵律，71 行
+├── agent_state.default.json    # Schema 種子（origin 管理）：schema_version + 欄位預設值
+├── agent_state.json            # 全域狀態指針（instance 持有，gitignore）：status / current_project / current_focus / schema_version
+├── agent_boot.md               # 會話入口（每次對話貼入）：路由邏輯 + 核心鐵律
 ├── agent_manager.md            # 詳細流程手冊（按需載入）：外部專案引入、建單流程、範本索引
 │
 └── system/                     # 全域系統層：負責 Agent OS 本身的運作與升級
     ├── agent_config.json       # 外部代理開關：enabled / command / roles（可選）
+    ├── instance_log.md         # 系統任務執行記錄（instance 持有，gitignore）
     ├── inbox/                  # 全域收件匣：系統級別的需求（自舉、熱更新等）
     ├── roles/                  # 角色設定檔：狀態機各階段的獨立 SOP
     │   ├── analyzing_inbox.md   # 分析師：校對需求、主動掃描模糊點、產出計畫書
@@ -501,3 +503,25 @@ Agent 執行 `api-gateway` 任務時，會同時讀取 `auth-service` 與 `user-
 | project_memory 更新 | 自行判斷，多數不更新 | 每次需求完成強制核查 |
 | 多服務感知 | 無 | Linked Projects 唯讀上下文 |
 | 種子檔案數量 | 13 個 | 14 個（新增 `agent_boot.md`）|
+
+---
+
+### v4.1 → v4.2
+
+#### 問題：origin 升版與 instance 執行記錄產生 merge 衝突
+
+**v4.1**：`system/changelog.md` 同時承擔版本歷史（origin 寫入）與任務執行記錄（instance 寫入）；`agent_state.json` 由 origin 種子與 instance 運行狀態共用同一個檔案，每次 pull 升版必然衝突。
+
+**v4.2 改動**：
+- **instance_log 拆離**：任務執行記錄改寫入 `instance_log.md`（gitignore），`changelog.md` 純留版本歷史由 origin 維護，兩者不再共用同一個寫入位置
+- **agent_state schema 版本化**：新增 `agent_state.default.json`（origin 管理 schema 種子）；`agent_state.json` 改為 instance 持有並加入 `schema_version` 欄位；啟動時自動比對版本，不符時詢問使用者選擇遷移方式
+
+#### v4.1 vs v4.2 對照表
+
+| 項目 | v4.1 | v4.2 |
+|------|------|------|
+| 任務執行記錄 | 寫入 `changelog.md`（與版本歷史共用）| 寫入 `instance_log.md`（gitignore，不參與 merge）|
+| agent_state 管理 | origin seed + instance 共用一個檔案 | 拆為 `default.json`（schema）+ `agent_state.json`（instance，gitignore）|
+| schema 版本感知 | 無 | `schema_version` 欄位，啟動時自動比對並詢問遷移方式 |
+| 升版 merge 衝突 | changelog 與 agent_state 必衝突 | 消除：兩個衝突根源均移出 merge 路徑 |
+| 種子檔案數量 | 14 個 | 15 個（新增 `agent_state.default.json`）|

@@ -3,7 +3,7 @@
 **Type:** Infra
 
 ## 1. 需求描述 (Description)
-這是一個全域系統自舉需求。由於系統升級至 Agent OS v4.1 規範，狀態機為五階段流轉（分析、調度、執行、驗證、診斷）並引入獨立角色設定檔機制、外部代理開關（agent_config.json）與對抗驗證者（verifying_output），同時加入失敗診斷、blocked 狀態、中介計畫書與三道交接關卡。v4.1 新增 agent_boot.md 啟動腦拆分、Linked Projects 跨服務感知、專案遞迴掃描引入、強制記憶核查機制。本需求旨在引導 Agent 進入 `analyzing_inbox` 狀態，補齊全域系統層、角色設定層、專案隔離層的標準目錄結構，並初始化系統核心 DNA（範本檔與角色檔）。
+這是一個全域系統自舉需求。由於系統升級至 Agent OS v4.2 規範，狀態機為五階段流轉（分析、調度、執行、驗證、診斷）並引入獨立角色設定檔機制、外部代理開關（agent_config.json）與對抗驗證者（verifying_output），同時加入失敗診斷、blocked 狀態、中介計畫書與三道交接關卡。v4.1 新增 agent_boot.md 啟動腦拆分、Linked Projects 跨服務感知、專案遞迴掃描引入、強制記憶核查機制。本需求旨在引導 Agent 進入 `analyzing_inbox` 狀態，補齊全域系統層、角色設定層、專案隔離層的標準目錄結構，並初始化系統核心 DNA（範本檔與角色檔）。
 
 ## 2. 驗收條件 (Acceptance Criteria)
 

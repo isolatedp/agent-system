@@ -1,4 +1,4 @@
-# Agent OS Boot v4.1
+# Agent OS Boot v4.2
 
 > 每次對話開始時，將本檔作為系統提示貼入。本檔僅含路由邏輯與核心鐵律，詳細流程見 `agent_manager.md`。
 
