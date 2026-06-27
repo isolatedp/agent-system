@@ -136,7 +136,8 @@ Claude 負責分析、Codex 執行程式碼、Gemini 做驗證，各自獨立使
 ├── agent_manager.md            # 詳細流程手冊（按需載入）：外部專案引入、建單流程、範本索引
 │
 └── system/                     # 全域系統層：負責 Agent OS 本身的運作與升級
-    ├── agent_config.json       # 外部代理開關：enabled / command / roles（可選）
+    ├── agent_config.default.json # 外部代理設定種子（origin 管理）：代理結構預設值
+    ├── agent_config.json       # 外部代理開關（instance 持有，gitignore）：enabled / command / roles
     ├── instance_log.md         # 系統任務執行記錄（instance 持有，gitignore）
     ├── inbox/                  # 全域收件匣：系統級別的需求（自舉、熱更新等）
     ├── roles/                  # 角色設定檔：狀態機各階段的獨立 SOP
@@ -525,3 +526,24 @@ Agent 執行 `api-gateway` 任務時，會同時讀取 `auth-service` 與 `user-
 | schema 版本感知 | 無 | `schema_version` 欄位，啟動時自動比對並詢問遷移方式 |
 | 升版 merge 衝突 | changelog 與 agent_state 必衝突 | 消除：兩個衝突根源均移出 merge 路徑 |
 | 種子檔案數量 | 14 個 | 15 個（新增 `agent_state.default.json`）|
+
+---
+
+### v4.2 → v4.3
+
+#### 問題：instance 客製的 agent_config.json 與 origin 升版衝突
+
+**v4.2**：`system/agent_config.json` 為 origin seed（版控），instance 完成 SYS-001（加入 Codex 代理）後客製此檔，pull 升版時與 origin 版本衝突。
+
+**v4.3 改動**：
+- **agent_config.default.json**：origin 改用 `system/agent_config.default.json` 作為外部代理設定種子；`system/agent_config.json` 改為 instance 持有（gitignore）；啟動時若不存在則自動從 default 複製建立
+
+#### v4.2 vs v4.3 對照表
+
+| 項目 | v4.2 | v4.3 |
+|------|------|------|
+| agent_config 管理 | origin seed + instance 共用一個檔案 | 拆為 `default.json`（seed）+ `agent_config.json`（instance，gitignore）|
+| instance 持有檔案 | agent_state.json、instance_log.md | 新增 system/agent_config.json |
+| origin default seeds | agent_state.default.json | 新增 system/agent_config.default.json |
+| 升版 merge 衝突 | agent_config 客製後升版必衝突 | 消除 |
+| 種子檔案數量 | 15 個 | 16 個（新增 `system/agent_config.default.json`）|

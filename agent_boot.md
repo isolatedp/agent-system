@@ -1,4 +1,4 @@
-# Agent OS Boot v4.2
+# Agent OS Boot v4.3
 
 > 每次對話開始時，將本檔作為系統提示貼入。本檔僅含路由邏輯與核心鐵律，詳細流程見 `agent_manager.md`。
 
@@ -23,7 +23,12 @@
   
   等待使用者選擇後才繼續。選 A 時自動完成遷移並存檔；選 B 時列出新舊欄位 diff 並停止等待；選 C 時直接繼續。
 
-讀取 `system/agent_config.json`（不存在則略過），建立可用外部代理清單（`enabled: true` 且鍵名不以 `_` 開頭）。
+讀取 `system/agent_config.default.json`，取得外部代理預設結構。
+
+若 `system/agent_config.json` **不存在**：
+- 從 `system/agent_config.default.json` 複製建立，輸出提示：「system/agent_config.json 不存在，已從預設值建立，可依需求啟用外部代理。」
+
+讀取 `system/agent_config.json`，建立可用外部代理清單（`enabled: true` 且鍵名不以 `_` 開頭）。
 
 ## 2. 建立全域真相
 

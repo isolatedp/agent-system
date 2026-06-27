@@ -2,6 +2,24 @@
 
 ---
 
+## [v4.3] — 2026-06-27
+
+### 新增功能
+1. **`agent_config.default.json` 設定種子**：`system/agent_config.json` 改為 instance 持有（gitignore），origin 改用 `system/agent_config.default.json` 作為外部代理設定的種子；啟動時若 `agent_config.json` 不存在，自動從 default 複製建立，消除 instance 客製設定與 origin 升版的衝突
+
+### 修正
+- `agent_boot.md` Step 1：補入 `agent_config.default.json` 讀取與 `agent_config.json` 存在性檢查，不存在時自動複製建立
+- `.gitignore` 新增 `system/agent_config.json`
+- `000_bootstrap.md`：AC(1) 移除舊的 `agent_config.json` 生成項，改為 `agent_config.default.json` 確認項與 `agent_config.json` 複製建立項；版本描述更新至 v4.3
+- `agent_boot.md` / `agent_manager.md` 標題更新為 v4.3
+
+### 架構異動
+- instance 持有的檔案清單擴展為三類：`agent_state.json`、`system/agent_config.json`、`system/instance_log.md`（均 gitignore）
+- origin 對應的 default seed：`agent_state.default.json`、`system/agent_config.default.json`
+- 升版 pull 不再觸發 agent_config 衝突
+
+---
+
 ## [v4.2] — 2026-06-27
 
 ### 新增功能

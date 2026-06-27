@@ -1,4 +1,5 @@
 projects/*
 !projects/_template
 agent_state.json
+system/agent_config.json
 system/instance_log.md
