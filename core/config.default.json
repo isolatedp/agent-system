@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "memory_version": 1,
+  "external_agents": {
+    "_template": {
+      "_note": "複製此結構新增代理，移除 _template 與 _note 欄位後啟用",
+      "enabled": false,
+      "command": "",
+      "roles": ["executor", "verifier"],
+      "description": "",
+      "timeout": {
+        "verifier": 30,
+        "executor": 120,
+        "_note": "單位：秒"
+      }
+    }
+  }
+}
